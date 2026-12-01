@@ -42,7 +42,7 @@
     "@docusaurus/types": "^3.10.2",
     "baseline-browser-mapping": "^2.11.40",
     "cspell": "^10.5.2",
-    "glob": "^14.0.7",
+    "glob": "^15.0.0",
     "husky": "^9.1.7",
     "linkinator": "^8.1.0",
     "lint-staged": "^17.6.2",
