@@ -40,7 +40,7 @@
     "@cspell/dict-ru_ru": "^2.3.4",
     "@docusaurus/module-type-aliases": "^3.10.2",
     "@docusaurus/types": "^3.10.2",
-    "baseline-browser-mapping": "^2.11.40",
+    "baseline-browser-mapping": "^2.11.42",
     "cspell": "^10.5.2",
     "glob": "^15.0.0",
     "husky": "^9.1.7",
