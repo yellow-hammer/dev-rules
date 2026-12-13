@@ -1,0 +1,5 @@
+# DeepWiki ограничивает частые запросы к странице проекта и значку из README.
+[hosts."deepwiki.com"]
+concurrency = 1
+request_interval = "5s"
+headers = { "User-Agent" = "YellowHammer-LinkChecker/1.0 (+https://github.com/yellow-hammer/dev-rules; Lychee)", "Accept" = "text/html, image/svg+xml" }

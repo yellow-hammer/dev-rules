@@ -20,9 +20,46 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Link Checker
+        id: lychee
         uses: lycheeverse/lychee-action@v2.9.0
         with:
           args: --verbose --no-progress --root-dir . --exclude '.*myblog-1c\.ru.*' --exclude '.*bit-erp\.ru/adapter.*' --exclude '.*files/vscode/.*\.pptx$' 'docs/**/*.md' 'README.md'
-          fail: true
+          # На main, по расписанию и при ручном запуске любая ошибка блокирует проверку.
+          fail: ${{ github.event_name != 'pull_request' }}
+          format: ${{ github.event_name == 'pull_request' && 'json' || 'markdown' }}
+          output: ${{ runner.temp }}/lychee-report
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Проверить результат Lychee в PR
+        if: github.event_name == 'pull_request'
+        env:
+          LYCHEE_EXIT: ${{ steps.lychee.outputs.exit_code }}
+        run: |
+          report="$RUNNER_TEMP/lychee-report"
+          jq -se 'length == 1 and (.[0].successful | type == "number" and . > 0)' "$report" > /dev/null
+          jq -r '"Lychee проверил \(.total) ссылок. Успешно: \(.successful), ошибок: \(.errors), тайм-аутов: \(.timeouts)."' "$report" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$LYCHEE_EXIT" == 0 ]]; then
+            jq -e '.errors == 0 and .timeouts == 0' "$report" > /dev/null
+            exit 0
+          fi
+
+          # Код 2 означает ошибки ссылок. Только 429 у двух адресов README допускает предупреждение.
+          if [[ "$LYCHEE_EXIT" != 2 ]]; then
+            echo "::error::Не удалось выполнить Lychee (код $LYCHEE_EXIT)."
+            exit 1
+          fi
+          if ! jq -e '
+            .timeouts == 0 and .timeout_map == {} and
+            (.error_map | keys) == ["README.md"] and
+            .errors > 0 and .errors == (.error_map["README.md"] | length) and
+            all(.error_map["README.md"][];
+              .status.code == 429 and
+              (.url == "https://deepwiki.com/badge.svg" or
+               .url == "https://deepwiki.com/yellow-hammer/dev-rules"))
+          ' "$report" > /dev/null; then
+            echo "::error::Lychee обнаружил ошибки ссылок. Подробности в шаге Link Checker."
+            exit 1
+          fi
+          jq -r '.error_map["README.md"][] | "::warning file=README.md::HTTP 429 после повторных запросов. Доступность \(.url) не подтверждена."' "$report"
+          echo 'DeepWiki ограничил частоту запросов (HTTP 429). Доступность ссылок не подтверждена.' >> "$GITHUB_STEP_SUMMARY"
