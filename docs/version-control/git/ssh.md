@@ -2,6 +2,8 @@
 sidebar_position: 3
 sidebar_label: SSH
 title: Настройка SSH ключей
+skillExclude:
+  - Зачем использовать
 ---
 
 ## Что это

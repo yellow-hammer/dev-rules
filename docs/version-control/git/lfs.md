@@ -2,6 +2,8 @@
 sidebar_position: 6
 sidebar_label: Git LFS
 title: Git LFS для больших файлов
+skillExclude:
+  - Зачем нужен
 ---
 
 ## Что это

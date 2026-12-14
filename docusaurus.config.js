@@ -344,6 +344,20 @@ const config = {
       },
     ],
     structuredDataPlugin,
+    function standardsPlugin() {
+      let pages;
+      return {
+        name: 'standards',
+        allContentLoaded({ allContent }) {
+          const docs = allContent['docusaurus-plugin-content-docs'].default;
+          pages = docs.loadedVersions.find((version) => version.versionName === 'current').docs;
+        },
+        async postBuild({ outDir, siteDir, siteConfig }) {
+          const { publish } = await import('./scripts/standards/publish.mjs');
+          await publish({ outDir, siteDir, siteConfig, pages });
+        },
+      };
+    },
   ],
 
   headTags,
