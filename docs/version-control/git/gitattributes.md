@@ -2,6 +2,8 @@
 sidebar_position: 5
 sidebar_label: Атрибуты Git
 title: Настройка атрибутов Git
+skillExclude:
+  - Зачем настраивать
 ---
 
 ## Что это

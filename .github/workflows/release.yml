@@ -80,6 +80,11 @@ jobs:
           npm version "${{ steps.version.outputs.version_without_v }}" --no-git-tag-version || echo "⚠️ Версия уже установлена в package.json"
           echo "✅ Версия в package.json: ${{ steps.version.outputs.version_without_v }}"
 
+      - name: Собрать и проверить архив стандартов
+        run: |
+          npm run build
+          npm run test:standards
+
       - name: Generate CHANGELOG
         run: |
           git config user.name "github-actions[bot]"
@@ -156,6 +161,8 @@ jobs:
             ## Версия ${{ steps.version.outputs.version_without_v }}
             
             ${{ steps.release_notes.outputs.release_notes }}
+          files: build/1c-standards.zip
+          fail_on_unmatched_files: true
           draft: false
           prerelease: false
 
