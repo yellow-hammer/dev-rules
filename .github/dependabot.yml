@@ -26,10 +26,8 @@ updates:
       dev-dependencies:
         patterns:
           - '@cspell/*'
-          - '@docusaurus/module-type-aliases'
           - '@docusaurus/types'
           - 'cspell'
-          - 'glob'
           - 'husky'
           - 'lint-staged'
           - 'markdownlint-cli'
