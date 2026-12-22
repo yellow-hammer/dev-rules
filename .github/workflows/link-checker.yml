@@ -22,7 +22,22 @@ jobs:
       - name: Link Checker
         uses: lycheeverse/lychee-action@v2.9.0
         with:
-          args: --verbose --no-progress --root-dir . --exclude '.*myblog-1c\.ru.*' --exclude '.*bit-erp\.ru/adapter.*' --exclude '.*files/vscode/.*\.pptx$' 'docs/**/*.md' 'README.md'
+          args: >-
+            --verbose --no-progress --root-dir ./static
+            --exclude '.*myblog-1c\.ru.*'
+            --exclude '.*bit-erp\.ru/adapter.*'
+            --exclude '^https://deepwiki\.com/'
+            'docs/**/*.md' 'README.md'
           fail: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # DeepWiki отвечает HTTP 429 на запросы из CI даже при первом обращении.
+      - name: Проверить ссылки DeepWiki
+        uses: lycheeverse/lychee-action@v2.9.0
+        with:
+          args: >-
+            --no-progress --root-dir ./static
+            --include '^https://deepwiki\.com/'
+            --accept '100..=103,200..=299,429'
+            'docs/**/*.md' 'README.md'
+          output: lychee/deepwiki.md
+          fail: true

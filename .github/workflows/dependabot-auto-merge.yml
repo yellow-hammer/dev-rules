@@ -1,0 +1,67 @@
+name: Dependabot auto-merge
+
+on:
+  workflow_run:
+    workflows:
+      - Build Test (Node.js Matrix)
+      - Link Checker
+      - Broken Link Checker (HTML)
+      - Проверка орфографии
+    branches: ['dependabot/**']
+    types: [completed]
+
+permissions: {}
+
+concurrency: dependabot-merge-${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      checks: read
+      statuses: read
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      # Используем только данные GitHub. Код из PR с правами на запись не запускаем.
+      - name: Проверить результаты CI и объединить PR Dependabot
+        run: |
+          candidate=$(gh pr list --state open --base main --head "$BRANCH" \
+            --json number,author,headRefOid,isCrossRepository,isDraft,reviewDecision,statusCheckRollup \
+            --jq '
+              .[]
+              | select(.author.login == "app/dependabot" and .author.is_bot)
+              | select(.isCrossRepository == false and .isDraft == false)
+              | select(.reviewDecision != "CHANGES_REQUESTED" and .reviewDecision != "REVIEW_REQUIRED")
+              | select(all(.statusCheckRollup[];
+                  .state == "SUCCESS" or
+                  (.status == "COMPLETED" and (.conclusion == "SUCCESS" or .conclusion == "NEUTRAL"))))
+              | ["Сборка на Node.js 22", "Сборка на Node.js 24", "spellcheck",
+                 "Проверка ссылок", "Проверка ссылок в HTML"] as $required
+              | select(($required - [.statusCheckRollup[] | select(.conclusion == "SUCCESS") | .name]) == [])
+              | [.number, .headRefOid] | @tsv')
+
+          if [[ -z "$candidate" ]]; then
+            echo "Нет открытого PR Dependabot со всеми успешными проверками."
+            exit 0
+          fi
+          read -r number head <<< "$candidate"
+          [[ "$head" == "$SHA" ]] || exit 0
+
+          gh pr merge "$number" --merge --auto --match-head-commit "$SHA"
+
+          # Слияние через GITHUB_TOKEN не запускает публикацию по событию push.
+          if [[ "$(gh pr view "$number" --json state --jq .state)" == MERGED ]]; then
+            gh workflow run deploy.yml --ref main
+          fi
