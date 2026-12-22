@@ -35,7 +35,8 @@ jobs:
         uses: lycheeverse/lychee-action@v2.9.0
         with:
           args: >-
-            --no-progress --include '^https://deepwiki\.com/'
+            --no-progress --root-dir ./static
+            --include '^https://deepwiki\.com/'
             --accept '100..=103,200..=299,429'
             'docs/**/*.md' 'README.md'
           output: lychee/deepwiki.md
